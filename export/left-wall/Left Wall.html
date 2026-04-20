@@ -1,0 +1,378 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cuban Project — Left Wall · The Artists Silenced</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #000; height: 100%; overflow: hidden; }
+  #root { position: fixed; inset: 0; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="animations.jsx"></script>
+<script type="text/babel" src="wall-tokens.jsx"></script>
+
+<!-- Column components (each sized for a 2715-wide slot). -->
+<script type="text/babel" src="decree-profile.jsx"></script>
+<script type="text/babel" src="decree-timeline-right.jsx"></script>
+<script type="text/babel" src="bisquet-profile.jsx"></script>
+<script type="text/babel" src="bisquet-narrative-right.jsx"></script>
+
+<script type="text/babel">
+const LW_TWEAKS = /*EDITMODE-BEGIN*/{
+  "loopDuration": 30,
+  "showSlotGuides": true,
+  "showWallTitle": true
+}/*EDITMODE-END*/;
+
+const WALL_W_L = 13578;
+const WALL_H_L = 1200;
+const FIFTH_L = WALL_W_L / 5; // 2715.6
+
+// Slot x-offsets
+const LS1 = 0;
+const LS2 = FIFTH_L * 1;   // open plank
+const LS3 = FIFTH_L * 2;   // Bisquet + Hunger Strikes
+const LS4 = FIFTH_L * 3;   // Video 1 — En San Isidro
+const LS5 = FIFTH_L * 4;   // Video 2 — Lavastida tour
+
+// ── Atmosphere (same as center wall for continuity) ─────────────────────
+function WallAtmosphere() {
+  return (
+    <>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: `radial-gradient(ellipse at 50% 50%, rgba(30,28,22,0.5) 0%, ${BG} 75%)`,
+      }} />
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: 'linear-gradient(90deg, rgba(0,0,0,0.35) 0%, transparent 6%, transparent 94%, rgba(0,0,0,0.35) 100%)',
+        pointerEvents: 'none',
+      }} />
+    </>
+  );
+}
+
+// Slot wrapper
+function Slot({ x, w, children }) {
+  return (
+    <div style={{
+      position: 'absolute',
+      left: x, top: 0, width: w, height: WALL_H_L,
+      overflow: 'hidden',
+    }}>
+      {children}
+    </div>
+  );
+}
+
+// ── Rails + guides + credit ─────────────────────────────────────────────
+function Rails() {
+  const y1 = 28, y2 = WALL_H_L - 28;
+  return (
+    <>
+      <div style={{ position: 'absolute', left: 0, top: y1, width: WALL_W_L, height: 1, background: GOLD }} />
+      <div style={{ position: 'absolute', left: 0, top: y1 + 7, width: WALL_W_L, height: 1, background: GOLD_FAINT }} />
+      <div style={{ position: 'absolute', left: 0, top: y2 - 7, width: WALL_W_L, height: 1, background: GOLD_FAINT }} />
+      <div style={{ position: 'absolute', left: 0, top: y2, width: WALL_W_L, height: 1, background: GOLD }} />
+    </>
+  );
+}
+
+function SlotGuides({ show }) {
+  // Disabled — user removed the faint column dividers.
+  return null;
+}
+
+function Credit() {
+  return (
+    <div style={{
+      position: 'absolute', left: 0, right: 0, bottom: 4,
+      textAlign: 'center',
+      fontFamily: SANS, fontStyle: 'italic', fontSize: 13,
+      fontWeight: 300,
+      color: MUTED, opacity: 0.6,
+      letterSpacing: '0.05em',
+    }}>
+      <span style={{ color: GOLD, fontStyle: 'normal', fontWeight: 700, marginRight: 8 }}>*</span>
+      Materials for the Cuban Digital Art Project were researched, gathered, and managed by Dr. Karina Lissette Cespedes and John Venecek.
+    </div>
+  );
+}
+
+// ── Wall title — sits over the middle plank (slot 3) near the top ──────
+function WallTitle({ show }) {
+  if (!show) return null;
+  const TITLE_W = 2400;
+  return (
+    <div style={{
+      position: 'absolute',
+      left: (WALL_W_L - TITLE_W) / 2,
+      top: 90,
+      width: TITLE_W,
+      textAlign: 'center',
+      pointerEvents: 'none',
+      zIndex: 20,
+    }}>
+      <div style={{
+        fontFamily: SERIF, fontSize: 96, fontWeight: 700,
+        fontStyle: 'italic',
+        color: CREAM, lineHeight: 1.02,
+        letterSpacing: '-0.005em',
+        textShadow: '0 4px 40px rgba(0,0,0,0.9)',
+      }}>
+        The Cost of <span style={{ color: GOLD }}>Resistance</span>
+      </div>
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        gap: 14, marginTop: 30,
+      }}>
+        <div style={{ height: 1, width: 220, background: GOLD }} />
+        <div style={{ width: 9, height: 9, background: GOLD, transform: 'rotate(45deg)' }} />
+        <div style={{ height: 1, width: 220, background: GOLD }} />
+      </div>
+    </div>
+  );
+}
+
+// ── Video slot (reusable) ───────────────────────────────────────────────
+// captionPlacement: 'top' (default) or 'bottom-small' — bottom-small puts a
+// single compact line below the video (used under the wall title).
+function VimeoSlot({ vimeoId, eyebrow, title, source, year, captionPlacement = 'top', align = 'center' }) {
+  const padX = 80, padY = 100;
+  const bottomSmall = captionPlacement === 'bottom-small';
+  // When caption is below the video, the wall title sits in the top ~280px
+  // of the plank, so the video frame must start below y=280 to avoid clash.
+  const TOP_CLEAR = bottomSmall ? 320 : padY;
+  const captionH = bottomSmall ? 38 : 160;
+  const availH = WALL_H_L - TOP_CLEAR - padY - captionH;
+  const maxW = FIFTH_L - padX * 2;
+  const w = Math.min(maxW, Math.round(availH * 16 / 9));
+  const h = Math.round(w * 9 / 16);
+  const frameLeft = align === 'right'
+    ? FIFTH_L - w                     // flush to the right edge of the slot
+    : align === 'left'
+    ? 0                               // flush to the left edge
+    : (FIFTH_L - w) / 2;              // centered (default)
+  const captionTop = bottomSmall ? (TOP_CLEAR + h + 16) : padY;
+  const frameTop = bottomSmall ? TOP_CLEAR : (padY + captionH);
+  const vimeoSrc = `https://player.vimeo.com/video/${vimeoId}?autoplay=1&loop=1&muted=1&autopause=0&controls=1`;
+  return (
+    <div style={{ position: 'absolute', left: 0, top: 0, width: FIFTH_L, height: WALL_H_L }}>
+      {/* Caption */}
+      {bottomSmall ? (
+        <div style={{
+          position: 'absolute',
+          left: frameLeft, top: captionTop,
+          width: w,
+          textAlign: 'center',
+          fontFamily: SERIF, fontStyle: 'italic', fontSize: 15,
+          color: MUTED, letterSpacing: '0.08em',
+        }}>
+          <span style={{ color: CREAM, fontStyle: 'normal', fontWeight: 600, letterSpacing: '0.05em' }}>{title}</span>
+          <span style={{ margin: '0 9px', opacity: 0.5 }}>·</span>
+          {source}{year && <><span style={{ margin: '0 7px', opacity: 0.5 }}>·</span>{year}</>}
+        </div>
+      ) : (
+        <div style={{
+          position: 'absolute',
+          left: frameLeft, top: captionTop,
+          width: w,
+          textAlign: 'center',
+          fontFamily: SANS,
+        }}>
+          <div style={{
+            fontSize: 14, fontWeight: 600,
+            letterSpacing: '0.4em', color: GOLD,
+            textTransform: 'uppercase', marginBottom: 14,
+          }}>{eyebrow}</div>
+          <div style={{
+            fontFamily: SERIF, fontSize: 34, fontWeight: 700,
+            color: CREAM, lineHeight: 1.15, letterSpacing: '-0.01em',
+            marginBottom: 10,
+            textWrap: 'pretty',
+          }}>{title}</div>
+          <div style={{
+            fontFamily: SERIF, fontSize: 20, fontStyle: 'italic',
+            color: MUTED, letterSpacing: '0.05em',
+          }}>
+            {source}{year && <><span style={{ margin: '0 10px', opacity: 0.5 }}>·</span>{year}</>}
+          </div>
+        </div>
+      )}
+      <div style={{
+        position: 'absolute', left: frameLeft, top: frameTop,
+        width: w, height: h,
+        border: `2px solid ${GOLD}`,
+        boxShadow: `0 0 50px rgba(0,0,0,0.6)`,
+        overflow: 'hidden', background: '#000',
+      }}>
+        <div style={{ position: 'absolute', inset: 12, border: `1px solid ${GOLD_FAINT}`, pointerEvents: 'none', zIndex: 2 }} />
+        <iframe
+          src={vimeoSrc}
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+          frameBorder="0"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ── Open slot — intentionally blank plank (holds wall title). ──────────
+function OpenSlot() { return null; }
+
+// ── Tweaks ───────────────────────────────────────────────────────────────
+function TweaksPanel({ tweaks, onChange }) {
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      if (e.data?.type === '__activate_edit_mode') setVisible(true);
+      else if (e.data?.type === '__deactivate_edit_mode') setVisible(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+  if (!visible) return null;
+  const setKey = (k, v) => {
+    onChange({ ...tweaks, [k]: v });
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [k]: v } }, '*');
+  };
+  return (
+    <div style={{
+      position: 'fixed', right: 20, bottom: 80, width: 300,
+      background: 'rgba(15,17,20,0.95)',
+      border: '1px solid rgba(212,166,86,0.3)',
+      borderRadius: 8, padding: 20,
+      color: '#f0e6d2',
+      fontFamily: '"Inter", system-ui, sans-serif', fontSize: 13, zIndex: 1000,
+    }}>
+      <div style={{ fontFamily: '"Playfair Display", serif', fontSize: 18, marginBottom: 16, color: '#d4a656' }}>
+        Tweaks — Left Wall
+      </div>
+      <label style={{ display: 'block', marginBottom: 14 }}>
+        <div style={{ opacity: 0.7, marginBottom: 6 }}>Loop duration: {tweaks.loopDuration}s</div>
+        <input type="range" min="15" max="60" step="1"
+          value={tweaks.loopDuration}
+          onChange={e => setKey('loopDuration', parseInt(e.target.value))}
+          style={{ width: '100%' }} />
+      </label>
+      {[
+        ['showWallTitle',  'Wall title ("The Artists Silenced")'],
+        ['showSlotGuides', 'Slot divider hairlines'],
+      ].map(([k, label]) => (
+        <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer' }}>
+          <input type="checkbox" checked={tweaks[k]}
+            onChange={e => setKey(k, e.target.checked)} />
+          <span style={{ opacity: 0.85 }}>{label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+// ── App ─────────────────────────────────────────────────────────────────
+function App() {
+  const [tweaks, setTweaks] = React.useState(LW_TWEAKS);
+  return (
+    <div data-video-root data-screen-label="left-wall">
+      <Stage width={WALL_W_L} height={WALL_H_L}
+             duration={tweaks.loopDuration}
+             background={BG} persistKey="left-wall-v1">
+        <WallAtmosphere />
+        <Rails />
+        <SlotGuides show={tweaks.showSlotGuides} />
+
+        {/* ── SLOT 1: Vimeo — Lavastida tour (pushed to right edge) ─── */}
+        <Slot x={LS1} w={FIFTH_L}>
+          <VimeoSlot
+            vimeoId="1184646222"
+            eyebrow="Guided Tour"
+            title={<>Hamlet Lavastida on his solo exhibition<br/><span style={{ fontStyle: 'italic' }}>Two Two Three Nine</span></>}
+            source="Galerie Crone"
+            year="2022"
+            align="right"
+          />
+        </Slot>
+
+        {/* ── SLOT 2: Open plank ───────────────────────────────────── */}
+        <Slot x={LS2} w={FIFTH_L}>
+          <OpenSlot />
+        </Slot>
+
+        {/* ── SLOT 3: Vimeo — En San Isidro (middle, under wall title) ── */}
+        <Slot x={LS3} w={FIFTH_L}>
+          <VimeoSlot
+            vimeoId="1184647332"
+            eyebrow="Documentary"
+            title="En San Isidro"
+            source="Katherine Bisquet"
+            year="2025"
+            captionPlacement="bottom-small"
+          />
+        </Slot>
+
+        {/* ── Right side: 4 evenly-spaced columns from the RIGHT EDGE of
+            the middle video to the end of the wall.
+            Three Decrees · Katherine Bisquet · Hunger Strikes · Luis Otero */}
+        {(() => {
+          // Middle video frame math — mirror of VimeoSlot logic.
+          // We compute the same frame width to find where the video's right
+          // edge lands, then pin the first right-side column there.
+          const _padX = 80, _padY = 100, _TOP_CLEAR = 320, _captionH = 38;
+          const _availH = WALL_H_L - _TOP_CLEAR - _padY - _captionH;
+          const _maxW = FIFTH_L - _padX * 2;
+          const _videoW = Math.min(_maxW, Math.round(_availH * 16 / 9));
+          const videoRightEdge = LS3 + (FIFTH_L + _videoW) / 2;
+          const RIGHT_START = videoRightEdge;
+          const RIGHT_W = WALL_W_L - RIGHT_START;
+          const COL_W = RIGHT_W / 4;
+          const scaleX = COL_W / 1357;
+          const cols = [
+            { key: 'decrees',  comp: <DecreesTimeline />,          offset: -1357 },
+            { key: 'bisquet',  comp: <BisquetProfile />,           offset: 0 },
+            { key: 'strikes',  comp: <HungerStrikesNarrative />,   offset: -1357 },
+            { key: 'otero',    comp: <OteroProfile />,             offset: 0 },
+          ];
+          return cols.map((c, i) => (
+            <div key={c.key} style={{
+              position: 'absolute',
+              left: RIGHT_START + i * COL_W, top: 0,
+              width: COL_W, height: WALL_H_L,
+              overflow: 'hidden',
+            }}>
+              <div style={{
+                position: 'absolute', left: 0, top: 0,
+                width: 1357, height: WALL_H_L,
+                transformOrigin: 'top left',
+                transform: `scaleX(${scaleX})`,
+              }}>
+                <div style={{ position: 'absolute', left: c.offset, top: 0, width: 2715, height: WALL_H_L }}>
+                  {c.comp}
+                </div>
+              </div>
+            </div>
+          ));
+        })()}
+
+        <WallTitle show={tweaks.showWallTitle} />
+      </Stage>
+      <TweaksPanel tweaks={tweaks} onChange={setTweaks} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
